@@ -1,5 +1,5 @@
 {
-  "name": "my-turborepo",
+  "name": "saas-analytics",
   "private": true,
   "scripts": {
     "build": "turbo run build",

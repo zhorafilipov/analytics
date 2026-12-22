@@ -18,6 +18,8 @@ importers:
         specifier: 7.0.2
         version: 7.0.2
 
+  apps/api: {}
+
   apps/docs:
     dependencies:
       '@repo/ui':
@@ -127,6 +129,10 @@ importers:
       globals:
         specifier: 17.12.0
         version: 17.12.0
+
+  packages/sdk: {}
+
+  packages/shared: {}
 
   packages/typescript-config: {}
 
