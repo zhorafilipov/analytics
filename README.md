@@ -2,6 +2,8 @@
 
 A local-first analytics platform in a pnpm and Turborepo monorepo.
 
+See the [sprint plan](SPRINT_PLAN.md) for the development roadmap and current progress.
+
 ## Requirements
 
 - Node.js 24 or newer (the CI workflow uses Node.js 26).
