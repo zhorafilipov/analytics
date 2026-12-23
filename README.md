@@ -127,7 +127,8 @@ pnpm --filter web start
 
 The GitHub Actions [CI workflow](.github/workflows/ci.yml) installs frozen
 dependencies, checks formatting, lint and types, builds the workspace, starts
-PostgreSQL, applies migrations and runs account persistence, authentication and health recovery tests.
+PostgreSQL, applies migrations and runs account persistence, authentication,
+project access and health recovery tests.
 It runs on pushes to `develop`, pull requests to `develop` or `master`, and
 manual dispatches.
 
@@ -208,6 +209,44 @@ pnpm --filter api test:auth
 The test exercises the actual Fastify routes, CORS, CSRF protection, registration,
 login, token rotation, session expiry, logout and Swagger documentation. It creates
 synthetic accounts and removes them after the run.
+
+## Projects and public ingestion keys
+
+Sign in before using the project endpoints in Swagger. The existing session
+cookie authenticates all requests. Send `X-CSRF-Protection: 1` for POST requests.
+
+| Route                           | Request                  | Result                                              |
+| ------------------------------- | ------------------------ | --------------------------------------------------- |
+| `GET /organizations`            | Session cookie           | 200, accessible organizations with membership roles |
+| `GET /projects`                 | Session cookie           | 200, accessible project summaries                   |
+| `POST /projects`                | `organizationId`, `name` | 201, new project and its public key                 |
+| `GET /projects/:id`             | Project ID               | 200, project details including current public key   |
+| `POST /projects/:id/rotate-key` | Project ID               | 200, project details with a replacement public key  |
+
+Use the organization ID from `GET /organizations` when creating a project.
+Project names are trimmed and must contain 1 to 120 characters. Organization
+members can list and read their projects. Creating projects or rotating their
+keys requires an OWNER membership. An inaccessible organization or project
+returns 404, including when owner access is required for a mutation. All access
+checks use the authenticated user's ID and database membership.
+
+The API generates unique keys with a `pk_` prefix followed by 32 cryptographically
+random bytes encoded as Base64URL. Project creation and key rotation return the
+current key. Rotation replaces the previous key in PostgreSQL immediately. The
+key authorizes event ingestion only, with the ingestion endpoint planned for
+sprint 03. Project reads and mutations require an authenticated user session.
+
+With PostgreSQL running and migrations applied, verify project isolation and key
+rotation using synthetic accounts:
+
+```sh
+pnpm --filter api build
+pnpm --filter api test:projects
+```
+
+The test checks two accounts, scoped project lists, cross-organization access,
+OWNER-only writes, key replacement, CSRF, session revocation and Swagger. Test
+accounts and their projects are removed afterwards.
 
 Stop the local servers with Ctrl+C and stop the database with
 `docker compose down`. The named volume preserves PostgreSQL data between runs.

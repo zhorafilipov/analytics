@@ -12,6 +12,7 @@
     "check-env": "node --env-file-if-exists=.env src/config.ts",
     "test:accounts": "node --env-file-if-exists=.env --test tests/accounts.test.mjs",
     "test:auth": "node --env-file-if-exists=.env --test tests/auth.test.mjs",
+    "test:projects": "node --env-file-if-exists=.env --test tests/projects.test.mjs",
     "db:generate": "prisma generate",
     "db:migrate:dev": "prisma migrate dev",
     "db:migrate:deploy": "prisma migrate deploy",
