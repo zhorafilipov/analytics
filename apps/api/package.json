@@ -10,6 +10,7 @@
     "lint": "eslint . --max-warnings 0",
     "check-types": "prisma generate && tsc --noEmit",
     "check-env": "node --env-file-if-exists=.env src/config.ts",
+    "test:accounts": "node --env-file-if-exists=.env --test tests/accounts.test.mjs",
     "db:generate": "prisma generate",
     "db:migrate:dev": "prisma migrate dev",
     "db:migrate:deploy": "prisma migrate deploy",

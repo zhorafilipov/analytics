@@ -127,7 +127,7 @@ pnpm --filter web start
 
 The GitHub Actions [CI workflow](.github/workflows/ci.yml) installs frozen
 dependencies, checks formatting, lint and types, builds the workspace, starts
-PostgreSQL, applies migrations and runs the health and recovery smoke tests.
+PostgreSQL, applies migrations and runs account persistence and health recovery tests.
 It runs on pushes to `develop`, pull requests to `develop` or `master`, and
 manual dispatches.
 
@@ -148,8 +148,29 @@ pnpm --filter api db:generate
 Review the SQL migration before committing it. Use `pnpm --filter api db:migrate:deploy`
 to apply committed migrations to other environments and
 `pnpm --filter api db:migrate:status` to inspect their status. The initial
-migration establishes the migration history. Application models will be added
-in sprint 02.
+migration establishes the migration history. The accounts and projects migration
+creates `User`, `Organization`, `Member`, `Project` and `Session` with foreign
+keys and uniqueness constraints.
+
+### Account persistence
+
+`AccountsService.createAccount` normalizes the account email and accepts a prepared
+password hash. It creates the user, a personal organization and its OWNER
+membership in one transaction. Password hashing and the public authentication
+endpoints are implemented in the following authentication task. Sessions store
+token hashes and expiry timestamps. Projects belong to an organization and have
+a unique public ingestion key.
+
+With PostgreSQL running and migrations applied, verify the account models and
+the registration transaction using synthetic records:
+
+```sh
+pnpm --filter api build
+pnpm --filter api test:accounts
+```
+
+The test checks duplicate registrations, membership uniqueness, projects and
+sessions, then deletes the records it created.
 
 Stop the local servers with Ctrl+C and stop the database with
 `docker compose down`. The named volume preserves PostgreSQL data between runs.
