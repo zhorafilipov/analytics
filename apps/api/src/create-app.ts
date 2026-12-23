@@ -9,6 +9,10 @@ import { AppModule } from "./app.module.ts";
 import { CSRF_HEADER_NAME } from "./auth/csrf.guard.ts";
 import { SESSION_COOKIE_NAME } from "./auth/sessions.service.ts";
 import { config } from "./config.ts";
+import {
+  EVENT_KEY_HEADER,
+  PROJECT_KEY_SECURITY_SCHEME,
+} from "./events/events.contract.ts";
 
 export async function createApp() {
   const app = await NestFactory.create<NestFastifyApplication>(
@@ -37,6 +41,15 @@ export async function createApp() {
     .setTitle("SaaS Analytics API")
     .setVersion("0.1.0")
     .addCookieAuth(SESSION_COOKIE_NAME, { type: "apiKey" }, SESSION_COOKIE_NAME)
+    .addApiKey(
+      {
+        type: "apiKey",
+        in: "header",
+        name: EVENT_KEY_HEADER,
+        description: "Public project key for event ingestion only",
+      },
+      PROJECT_KEY_SECURITY_SCHEME,
+    )
     .build();
 
   SwaggerModule.setup("docs", app, () =>

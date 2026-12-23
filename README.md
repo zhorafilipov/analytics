@@ -306,6 +306,48 @@ same suite after building the API and applying migrations.
 Stop the local servers with Ctrl+C and stop the database with
 `docker compose down`. The named volume preserves PostgreSQL data between runs.
 
+## Event ingestion contract (03.1)
+
+`POST /events` accepts an `application/json` event and identifies the project
+using the `X-Project-Key` header. The public ingestion key is available in
+project settings. The shared `EventInput`, `EventIngestionHeaders` and
+`EventReceipt` types are exported by `@repo/shared`.
+
+```json
+{
+  "eventId": "65a8891d-5803-4f4a-9b97-79cccaa1c49a",
+  "name": "page_view",
+  "visitorId": "b0949e83-ec24-4b6a-9f4e-5db8c99a1cb4",
+  "sessionId": "d429c319-ddec-4e53-80d4-85c812c1f535",
+  "path": "/pricing",
+  "occurredAt": "2026-01-01T12:00:00.000Z",
+  "properties": { "source": "navigation", "returning": false }
+}
+```
+
+The contract specifies UUID identifiers, a non-blank event name of up to 64
+characters, a page path of up to 2048 characters beginning with `/` and without
+a query or fragment, and an ISO 8601 UTC timestamp. Optional `properties`
+contains up to 20 keys of 1–64 characters with scalar values (strings up to
+256 characters, numbers, booleans or null). The request size limit is 32 KiB.
+Exclude personal and sensitive data from event properties. Reuse the same
+event ID when retrying delivery to the same project.
+
+The documented receipt is `{ "eventId": "...", "status": "stored" }` (201)
+after insertion, or status `duplicate` (200) for an existing event. Swagger
+also describes validation, authorization, payload, media type, rate limit
+and storage errors. At this stage the endpoint responds with 501. Persistence,
+request validation and SDK CORS support follow in tasks 03.2–03.4.
+
+Open `http://localhost:3002/docs` and expand `POST /events` under `events`
+to inspect the schema, examples and responses. Verify the generated contract
+and HTTP behavior with:
+
+```sh
+pnpm --filter api build
+pnpm --filter api test:events-contract
+```
+
 ## Workspace structure and tooling
 
 - `apps/api` — NestJS API with Fastify, PostgreSQL and Prisma.

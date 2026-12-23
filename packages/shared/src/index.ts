@@ -38,3 +38,22 @@ export interface ProjectSummary {
 export interface ProjectDetails extends ProjectSummary {
   publicKey: string;
 }
+
+export type EventPropertyValue = string | number | boolean | null;
+
+export type EventIngestionHeaders = { "X-Project-Key": string };
+
+export interface EventInput {
+  eventId: string;
+  name: string;
+  visitorId: string;
+  sessionId: string;
+  path: string;
+  occurredAt: string;
+  properties?: Record<string, EventPropertyValue>;
+}
+
+export interface EventReceipt {
+  eventId: string;
+  status: "stored" | "duplicate";
+}

@@ -58,6 +58,9 @@ jobs:
       - name: Test sprint 02 acceptance over HTTP
         run: pnpm --filter api test:e2e
 
+      - name: Test event ingestion contract
+        run: pnpm --filter api test:events-contract
+
       - name: Test health and recovery
         shell: bash
         run: |
