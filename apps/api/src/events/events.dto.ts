@@ -52,9 +52,9 @@ export class EventInputDto implements EventInput {
     type: String,
     format: "date-time",
     pattern: "Z$",
-    example: "2026-01-01T12:00:00.000Z",
+    example: new Date().toISOString(),
     description:
-      "Time the event occurred, expressed as an ISO 8601 UTC timestamp",
+      "ISO 8601 UTC timestamp with seconds and optional milliseconds, at most 7 days old and 5 minutes ahead of server time",
   })
   occurredAt!: string;
 
@@ -73,7 +73,7 @@ export class EventInputDto implements EventInput {
       ],
     },
     example: { source: "navigation", returning: false },
-    description: `Flat object with property names from 1 to ${EVENT_LIMITS.propertyNameLength} characters. Values may be strings, numbers, booleans or null. Exclude email addresses, passwords, payment details and other sensitive data.`,
+    description: `Flat object with non-blank property names from 1 to ${EVENT_LIMITS.propertyNameLength} characters. Values may be strings, finite numbers, booleans or null. Sensitive property names and email addresses are rejected. Exclude passwords, payment details and other sensitive data.`,
   })
   properties?: Record<string, EventPropertyValue>;
 }

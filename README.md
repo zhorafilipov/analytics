@@ -336,8 +336,8 @@ event ID when retrying delivery to the same project.
 The documented receipt is `{ "eventId": "...", "status": "stored" }` (201)
 after insertion, or status `duplicate` (200) for an existing event. Swagger
 also describes validation, authorization, payload, media type, rate limit
-and storage errors. At this stage the endpoint responds with 501. Persistence,
-request validation and SDK CORS support follow in tasks 03.2–03.4.
+and storage errors. At this stage valid requests receive 501. Persistence,
+request validation and SDK CORS support are covered in tasks 03.2–03.4.
 
 Open `http://localhost:3002/docs` and expand `POST /events` under `events`
 to inspect the schema, examples and responses. Verify the generated contract
@@ -359,8 +359,8 @@ deletion cascades to its events.
 whether a new row was inserted, including on concurrent retries of the same
 event ID. `findByTimeRange` reads one project's events in chronological order
 for a half-open interval `[from, to)`. Callers must authorize the project and
-validate events before using the repository. The public HTTP endpoint still
-returns 501 while request validation and ingestion are implemented.
+validate events before using the repository. The public HTTP endpoint returns
+501 for valid requests until ingestion is connected in 03.4.
 
 Apply the migration and verify storage against PostgreSQL:
 
@@ -372,6 +372,27 @@ pnpm --filter api test:events-persistence
 
 The test exercises concurrent insertion, project isolation, timestamp boundaries,
 optional properties, foreign keys and cascading deletion with synthetic records.
+
+## Event request validation (03.3)
+
+`POST /events` resolves the project using its current `X-Project-Key` value in
+PostgreSQL. Missing, malformed, unknown and rotated-out keys return 401. The
+JSON parser enforces a 32 KiB raw request limit for this route (413), and
+unsupported media types return 415. Invalid fields and timestamps return 400.
+The endpoint accepts events from the preceding 7 days and up to 5 minutes into
+the future, with UTC timestamps containing seconds and optional milliseconds.
+Properties must be a flat object with non-blank keys and finite scalar values.
+Common sensitive property names and email-like text are rejected. Senders must
+exclude all personal and sensitive information from their events.
+
+To try validation in Swagger, authorize with a current project key and replace
+the example `occurredAt` with the current UTC time. A valid request returns 501
+until the HTTP handler is connected to event storage in 03.4.
+
+The `pnpm --filter api test:events-contract` suite now exercises key lookup and
+rotation, raw payload size boundaries, media types, required and unknown fields,
+property limits, timestamp bounds and access to protected routes. It creates
+synthetic projects and verifies that the HTTP handler has not inserted events.
 
 ## Workspace structure and tooling
 

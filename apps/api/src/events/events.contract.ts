@@ -10,4 +10,6 @@ export const EVENT_LIMITS = {
   propertyNameLength: 64,
   propertyStringLength: 256,
   bodyBytes: 32 * 1024,
+  maxAgeMs: 7 * 24 * 60 * 60 * 1000,
+  maxFutureMs: 5 * 60 * 1000,
 } as const;

@@ -11,13 +11,20 @@ import { SESSION_COOKIE_NAME } from "./auth/sessions.service.ts";
 import { config } from "./config.ts";
 import {
   EVENT_KEY_HEADER,
+  EVENT_LIMITS,
   PROJECT_KEY_SECURITY_SCHEME,
 } from "./events/events.contract.ts";
 
 export async function createApp() {
+  const adapter = new FastifyAdapter();
+  adapter.getInstance().addHook("onRoute", (route) => {
+    if (route.method === "POST" && route.url === "/events") {
+      route.bodyLimit = EVENT_LIMITS.bodyBytes;
+    }
+  });
   const app = await NestFactory.create<NestFastifyApplication>(
     AppModule,
-    new FastifyAdapter(),
+    adapter,
   );
 
   await app.register(cookie);

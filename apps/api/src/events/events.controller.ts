@@ -1,4 +1,12 @@
-import { Controller, NotImplementedException, Post } from "@nestjs/common";
+import {
+  Body,
+  Controller,
+  Headers,
+  Inject,
+  NotImplementedException,
+  Post,
+  UnsupportedMediaTypeException,
+} from "@nestjs/common";
 import {
   ApiBadRequestResponse,
   ApiBody,
@@ -20,6 +28,7 @@ import {
 import type { EventInput } from "@repo/shared";
 import { PublicEventIngestion } from "../auth/csrf.guard.ts";
 import {
+  EVENT_KEY_HEADER,
   EVENT_LIMITS,
   PROJECT_KEY_SECURITY_SCHEME,
 } from "./events.contract.ts";
@@ -28,6 +37,8 @@ import {
   EventInputDto,
   StoredEventReceiptDto,
 } from "./events.dto.ts";
+import { EventProjectService } from "./event-project.service.ts";
+import { assertValidEvent } from "./event-validation.ts";
 
 const pageView: EventInput = {
   eventId: "65a8891d-5803-4f4a-9b97-79cccaa1c49a",
@@ -35,7 +46,7 @@ const pageView: EventInput = {
   visitorId: "b0949e83-ec24-4b6a-9f4e-5db8c99a1cb4",
   sessionId: "d429c319-ddec-4e53-80d4-85c812c1f535",
   path: "/pricing",
-  occurredAt: "2026-01-01T12:00:00.000Z",
+  occurredAt: new Date().toISOString(),
 };
 
 const signup: EventInput = {
@@ -50,11 +61,15 @@ const signup: EventInput = {
 @ApiExtraModels(EventInputDto)
 @Controller("events")
 export class EventsController {
+  constructor(
+    @Inject(EventProjectService) private readonly projects: EventProjectService,
+  ) {}
+
   @Post()
   @PublicEventIngestion()
   @ApiOperation({
     summary: "Submit an analytics event",
-    description: `Contract for public-key-authenticated event ingestion. The JSON body limit is ${EVENT_LIMITS.bodyBytes / 1024} KiB. Success is acknowledged after persistence. Ingestion is currently unavailable (HTTP 501).`,
+    description: `Public-key-authenticated event ingestion. The JSON body limit is ${EVENT_LIMITS.bodyBytes / 1024} KiB. Valid requests currently return HTTP 501 until persistence is connected.`,
   })
   @ApiSecurity(PROJECT_KEY_SECURITY_SCHEME)
   @ApiConsumes("application/json")
@@ -89,7 +104,19 @@ export class EventsController {
   @ApiNotImplementedResponse({
     description: "Event ingestion is not implemented yet",
   })
-  submit(): never {
+  async submit(
+    @Headers(EVENT_KEY_HEADER.toLowerCase()) publicKey: unknown,
+    @Headers("content-type") contentType: unknown,
+    @Body() body: unknown,
+  ): Promise<never> {
+    if (
+      typeof contentType !== "string" ||
+      contentType.split(";", 1)[0]?.trim().toLowerCase() !== "application/json"
+    ) {
+      throw new UnsupportedMediaTypeException("JSON body required");
+    }
+    await this.projects.resolveProjectId(publicKey);
+    assertValidEvent(body);
     throw new NotImplementedException("Event ingestion is not implemented yet");
   }
 }
