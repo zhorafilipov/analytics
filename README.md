@@ -64,6 +64,34 @@ The API configuration validates `API_PORT` and `DATABASE_URL`. Run
 `pnpm --filter api check-env` to validate its local environment. The NestJS
 bootstrap will import this configuration when the API is implemented.
 
+### PostgreSQL and Prisma
+
+Install and start Docker Desktop (or Docker Engine with Compose). From the repository root, run:
+
+```sh
+docker compose up -d --wait postgres
+pnpm --filter api db:migrate:deploy
+pnpm --filter api db:generate
+pnpm --filter api db:check
+```
+
+Before running these commands, copy `apps/api/.env.example` to `apps/api/.env`.
+The Compose service uses the example local database credentials and stores data
+in a named volume. Its port is published on localhost only.
+
+The initial migration initializes the PostgreSQL schema and starts the migration
+history. Application models will be added in sprint 02. The Prisma schema and
+SQL migrations live in `apps/api/prisma`; generated client files are local build
+artifacts.
+
+When changing the schema locally, run `pnpm --filter api db:migrate:dev --name <name>`
+and `pnpm --filter api db:generate`. Review the SQL migration before committing it.
+Use `pnpm --filter api db:migrate:deploy` to apply committed migrations to other
+environments and `pnpm --filter api db:migrate:status` to inspect their status.
+
+Stop the database with `docker compose down`. The named volume preserves its
+data across container restarts and recreation.
+
 ### Build
 
 To build all apps and packages, run the following command:

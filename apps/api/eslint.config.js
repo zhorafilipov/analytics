@@ -1,3 +1,3 @@
 import { config } from "@repo/eslint-config/node";
 
-export default config;
+export default [{ ignores: ["src/generated/**"] }, ...config];

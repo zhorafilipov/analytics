@@ -5,14 +5,27 @@
   "type": "module",
   "scripts": {
     "lint": "eslint . --max-warnings 0",
-    "check-types": "tsc --noEmit",
-    "check-env": "node --env-file-if-exists=.env src/config.ts"
+    "check-types": "prisma generate && tsc --noEmit",
+    "check-env": "node --env-file-if-exists=.env src/config.ts",
+    "db:generate": "prisma generate",
+    "db:migrate:dev": "prisma migrate dev",
+    "db:migrate:deploy": "prisma migrate deploy",
+    "db:migrate:status": "prisma migrate status",
+    "db:check": "node --env-file-if-exists=.env src/check-db.ts"
   },
   "devDependencies": {
     "@repo/eslint-config": "workspace:*",
     "@repo/typescript-config": "workspace:*",
     "@types/node": "26.4.1",
+    "@types/pg": "^8.23.1",
     "eslint": "10.9.1",
+    "prisma": "7.10.1",
     "typescript": "7.0.2"
+  },
+  "dependencies": {
+    "@prisma/adapter-pg": "7.10.1",
+    "@prisma/client": "7.10.1",
+    "dotenv": "^18.0.10",
+    "pg": "^8.23.1"
   }
 }
