@@ -11,6 +11,7 @@
     "check-types": "prisma generate && tsc --noEmit",
     "check-env": "node --env-file-if-exists=.env src/config.ts",
     "test:accounts": "node --env-file-if-exists=.env --test tests/accounts.test.mjs",
+    "test:auth": "node --env-file-if-exists=.env --test tests/auth.test.mjs",
     "db:generate": "prisma generate",
     "db:migrate:dev": "prisma migrate dev",
     "db:migrate:deploy": "prisma migrate deploy",
@@ -27,6 +28,7 @@
     "typescript": "7.0.2"
   },
   "dependencies": {
+    "@fastify/cookie": "^11.1.6",
     "@fastify/static": "^10.1.12",
     "@nestjs/common": "^12.7.6",
     "@nestjs/core": "^12.7.6",
@@ -34,7 +36,11 @@
     "@nestjs/swagger": "^12.2.0",
     "@prisma/adapter-pg": "7.10.1",
     "@prisma/client": "7.10.1",
+    "argon2": "^0.45.3",
+    "class-transformer": "^0.5.1",
+    "class-validator": "^0.15.1",
     "dotenv": "^18.0.10",
+    "fastify": "5.12.10",
     "pg": "^8.23.1",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.2"

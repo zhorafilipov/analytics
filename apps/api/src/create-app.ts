@@ -1,0 +1,47 @@
+import "reflect-metadata";
+import cookie from "@fastify/cookie";
+import { ValidationPipe } from "@nestjs/common";
+import { NestFactory } from "@nestjs/core";
+import { FastifyAdapter } from "@nestjs/platform-fastify";
+import type { NestFastifyApplication } from "@nestjs/platform-fastify";
+import { DocumentBuilder, SwaggerModule } from "@nestjs/swagger";
+import { AppModule } from "./app.module.ts";
+import { CSRF_HEADER_NAME } from "./auth/csrf.guard.ts";
+import { SESSION_COOKIE_NAME } from "./auth/sessions.service.ts";
+import { config } from "./config.ts";
+
+export async function createApp() {
+  const app = await NestFactory.create<NestFastifyApplication>(
+    AppModule,
+    new FastifyAdapter(),
+  );
+
+  await app.register(cookie);
+  app.enableCors({
+    origin: [config.apiOrigin, config.webOrigin],
+    credentials: true,
+    methods: ["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    allowedHeaders: ["Content-Type", CSRF_HEADER_NAME],
+  });
+  app.useGlobalPipes(
+    new ValidationPipe({
+      transform: true,
+      whitelist: true,
+      forbidNonWhitelisted: true,
+      forbidUnknownValues: true,
+      validationError: { target: false, value: false },
+    }),
+  );
+
+  const swaggerConfig = new DocumentBuilder()
+    .setTitle("SaaS Analytics API")
+    .setVersion("0.1.0")
+    .addCookieAuth(SESSION_COOKIE_NAME, { type: "apiKey" }, SESSION_COOKIE_NAME)
+    .build();
+
+  SwaggerModule.setup("docs", app, () =>
+    SwaggerModule.createDocument(app, swaggerConfig),
+  );
+
+  return app;
+}

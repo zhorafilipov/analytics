@@ -1,7 +1,13 @@
 {
   "$schema": "https://turborepo.dev/schema.json",
   "ui": "tui",
-  "globalEnv": ["API_PORT", "DATABASE_URL", "NEXT_PUBLIC_API_URL"],
+  "globalEnv": [
+    "API_PORT",
+    "DATABASE_URL",
+    "API_ORIGIN",
+    "WEB_ORIGIN",
+    "NEXT_PUBLIC_API_URL"
+  ],
   "tasks": {
     "build": {
       "dependsOn": ["^build"],

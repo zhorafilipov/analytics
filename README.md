@@ -33,7 +33,7 @@ cp apps/web/.env.example apps/web/.env.local
 ```
 
 Keep existing local environment files if you have already customized them.
-The API validates `API_PORT` and `DATABASE_URL` during startup. The web
+The API validates `API_PORT`, `DATABASE_URL`, `API_ORIGIN` and `WEB_ORIGIN` during startup. The web
 application validates `NEXT_PUBLIC_API_URL` and defaults to `http://localhost:3002`.
 
 Start PostgreSQL, apply the initial migration and verify the connection:
@@ -127,7 +127,7 @@ pnpm --filter web start
 
 The GitHub Actions [CI workflow](.github/workflows/ci.yml) installs frozen
 dependencies, checks formatting, lint and types, builds the workspace, starts
-PostgreSQL, applies migrations and runs account persistence and health recovery tests.
+PostgreSQL, applies migrations and runs account persistence, authentication and health recovery tests.
 It runs on pushes to `develop`, pull requests to `develop` or `master`, and
 manual dispatches.
 
@@ -156,10 +156,8 @@ keys and uniqueness constraints.
 
 `AccountsService.createAccount` normalizes the account email and accepts a prepared
 password hash. It creates the user, a personal organization and its OWNER
-membership in one transaction. Password hashing and the public authentication
-endpoints are implemented in the following authentication task. Sessions store
-token hashes and expiry timestamps. Projects belong to an organization and have
-a unique public ingestion key.
+membership in one transaction. Sessions store token hashes and expiry timestamps.
+Projects belong to an organization and have a unique public ingestion key.
 
 With PostgreSQL running and migrations applied, verify the account models and
 the registration transaction using synthetic records:
@@ -171,6 +169,45 @@ pnpm --filter api test:accounts
 
 The test checks duplicate registrations, membership uniqueness, projects and
 sessions, then deletes the records it created.
+
+## Authentication and sessions
+
+The API exposes the following routes in Swagger at `http://localhost:3002/docs`.
+
+| Route                 | Request             | Result                                          |
+| --------------------- | ------------------- | ----------------------------------------------- |
+| `POST /auth/register` | `email`, `password` | 201, new user and personal organization         |
+| `POST /auth/login`    | `email`, `password` | 200, user and HttpOnly session cookie           |
+| `GET /auth/me`        | Session cookie      | 200, current user or 401 for an invalid session |
+| `POST /auth/logout`   | Session cookie      | 204, session revoked and cookie cleared         |
+
+Register with a password of 15 to 128 characters, then sign in separately.
+Passwords are hashed with Argon2id. Sessions expire after seven days, their
+random tokens are stored in the `analytics_session` HttpOnly, SameSite=Lax,
+host-only cookie, and only SHA-256 token hashes are persisted in the database.
+A new login revokes the previous session from the same browser. Logout revokes
+the session in the database, and expired or revoked sessions return 401.
+
+Send the header `X-CSRF-Protection: 1` with every state-changing request. Browser
+requests must originate from `WEB_ORIGIN` (default `http://localhost:3000`) or
+`API_ORIGIN` (default `http://localhost:3002`). Other origins and missing CSRF
+headers are rejected. Frontend fetch requests to the API use `credentials: "include"`.
+The custom-header CSRF defense relies on exact CORS origins, as described in the
+[OWASP CSRF guidance](https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html#employing-custom-request-headers-for-ajaxapi).
+For deployment, configure HTTPS origins on the same site so the session cookie
+is sent with `Secure` enabled. The default HTTP origins are for local development.
+
+With PostgreSQL running, apply the migrations, build and run the integration test:
+
+```sh
+pnpm --filter api db:migrate:deploy
+pnpm --filter api build
+pnpm --filter api test:auth
+```
+
+The test exercises the actual Fastify routes, CORS, CSRF protection, registration,
+login, token rotation, session expiry, logout and Swagger documentation. It creates
+synthetic accounts and removes them after the run.
 
 Stop the local servers with Ctrl+C and stop the database with
 `docker compose down`. The named volume preserves PostgreSQL data between runs.
