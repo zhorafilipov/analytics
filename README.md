@@ -35,6 +35,35 @@ This Turborepo has some additional tools already setup for you:
 - [ESLint](https://eslint.org/) for code linting
 - [Prettier](https://prettier.io) for code formatting
 
+### Local development tooling
+
+Run `pnpm install` from the repository root to install dependencies and enable
+the Husky Git hooks. In VS Code, install the recommended ESLint and Prettier
+extensions. Saving JavaScript and TypeScript files applies ESLint fixes and
+Prettier formatting.
+
+- `pnpm format` formats supported files throughout the repository.
+- `pnpm format:check` checks the formatting without editing files.
+- `pnpm lint` checks ESLint rules across the workspace.
+- `pnpm check-types` runs TypeScript checks across the workspace.
+- The pre-commit hook formats and fixes staged files using lint-staged, then
+  runs the workspace lint and type checks. A failed check blocks the commit.
+
+The TypeScript compiler used by the applications and libraries is version 7.
+The shared ESLint configuration uses TypeScript 6 locally because the installed
+typescript-eslint release requires the TypeScript 6 JavaScript API.
+
+### Environment configuration
+
+Copy `apps/web/.env.example` to `apps/web/.env.local` and
+`apps/api/.env.example` to `apps/api/.env` to customize local settings. The web
+application validates `NEXT_PUBLIC_API_URL` in its Next.js configuration and
+defaults to `http://localhost:3002`.
+
+The API configuration validates `API_PORT` and `DATABASE_URL`. Run
+`pnpm --filter api check-env` to validate its local environment. The NestJS
+bootstrap will import this configuration when the API is implemented.
+
 ### Build
 
 To build all apps and packages, run the following command:

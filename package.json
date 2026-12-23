@@ -4,11 +4,17 @@
   "scripts": {
     "build": "turbo run build",
     "dev": "turbo run dev",
-    "lint": "turbo run lint",
-    "format": "prettier --write \"**/*.{ts,tsx,md}\"",
-    "check-types": "turbo run check-types"
+    "lint": "eslint eslint.config.mjs packages/eslint-config --max-warnings 0 && turbo run lint",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "check-types": "turbo run check-types",
+    "prepare": "husky",
+    "pre-commit": "lint-staged"
   },
   "devDependencies": {
+    "eslint": "10.9.1",
+    "husky": "^9.1.7",
+    "lint-staged": "^17.7.1",
     "prettier": "3.9.6",
     "turbo": "^2.11.17",
     "typescript": "7.0.2"
@@ -16,5 +22,17 @@
   "packageManager": "pnpm@11.25.0",
   "engines": {
     "node": ">=24"
+  },
+  "lint-staged": {
+    "*.{js,mjs,cjs,ts,tsx}": [
+      "eslint --fix --max-warnings 0",
+      "prettier --write",
+      "eslint --max-warnings 0",
+      "prettier --check"
+    ],
+    "*.{json,jsonc,css,md,yaml,yml,html}": [
+      "prettier --write",
+      "prettier --check"
+    ]
   }
 }
