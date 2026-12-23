@@ -1,71 +1,40 @@
-# Turborepo starter
+# SaaS Analytics
 
-This Turborepo starter is maintained by the Turborepo core team.
+A local-first analytics platform in a pnpm and Turborepo monorepo.
 
-## Using this example
+## Requirements
 
-Run the following command:
+- Node.js 24 or newer (the CI workflow uses Node.js 26).
+- pnpm 11.25.0, as specified in the root `package.json`.
+- Docker Desktop or Docker Engine with Docker Compose.
+
+## Local development
+
+From the repository root, install the dependencies:
 
 ```sh
-npx create-turbo@latest
+pnpm install --frozen-lockfile
 ```
 
-## What's inside?
+Create the local environment files from the examples. On PowerShell:
 
-This Turborepo includes the following packages/apps:
+```powershell
+Copy-Item apps/api/.env.example apps/api/.env
+Copy-Item apps/web/.env.example apps/web/.env.local
+```
 
-### Apps and Packages
+On macOS or Linux:
 
-- `api`: NestJS API using Fastify, PostgreSQL and Prisma
-- `docs`: a [Next.js](https://nextjs.org/) app
-- `web`: another [Next.js](https://nextjs.org/) app
-- `@repo/sdk`: workspace for the browser analytics SDK (implementation planned)
-- `@repo/shared`: workspace for shared contracts and types (implementation planned)
-- `@repo/ui`: a stub React component library shared by both `web` and `docs` applications
-- `@repo/eslint-config`: `eslint` configurations (includes `@next/eslint-plugin-next` and `eslint-config-prettier`)
-- `@repo/typescript-config`: `tsconfig.json`s used throughout the monorepo
+```sh
+cp apps/api/.env.example apps/api/.env
+cp apps/web/.env.example apps/web/.env.local
+```
 
-Each package/app is 100% [TypeScript](https://www.typescriptlang.org/).
+Keep existing local environment files if you have already customized them.
+The API validates `API_PORT` and `DATABASE_URL` during startup. The web
+application validates `NEXT_PUBLIC_API_URL` and defaults to `http://localhost:3002`.
 
-### Utilities
-
-This Turborepo has some additional tools already setup for you:
-
-- [TypeScript](https://www.typescriptlang.org/) for static type checking
-- [ESLint](https://eslint.org/) for code linting
-- [Prettier](https://prettier.io) for code formatting
-
-### Local development tooling
-
-Run `pnpm install` from the repository root to install dependencies and enable
-the Husky Git hooks. In VS Code, install the recommended ESLint and Prettier
-extensions. Saving JavaScript and TypeScript files applies ESLint fixes and
-Prettier formatting.
-
-- `pnpm format` formats supported files throughout the repository.
-- `pnpm format:check` checks the formatting without editing files.
-- `pnpm lint` checks ESLint rules across the workspace.
-- `pnpm check-types` runs TypeScript checks across the workspace.
-- The pre-commit hook formats and fixes staged files using lint-staged, then
-  runs the workspace lint and type checks. A failed check blocks the commit.
-
-The TypeScript compiler used by the applications and libraries is version 7.
-The shared ESLint configuration uses TypeScript 6 locally because the installed
-typescript-eslint release requires the TypeScript 6 JavaScript API.
-
-### Environment configuration
-
-Copy `apps/web/.env.example` to `apps/web/.env.local` and
-`apps/api/.env.example` to `apps/api/.env` to customize local settings. The web
-application validates `NEXT_PUBLIC_API_URL` in its Next.js configuration and
-defaults to `http://localhost:3002`.
-
-The API configuration validates `API_PORT` and `DATABASE_URL` during startup.
-Run `pnpm --filter api check-env` to validate its local environment.
-
-### PostgreSQL and Prisma
-
-Install and start Docker Desktop (or Docker Engine with Compose). From the repository root, run:
+Start PostgreSQL, apply the initial migration and verify the connection:
 
 ```sh
 docker compose up -d --wait postgres
@@ -74,167 +43,131 @@ pnpm --filter api db:generate
 pnpm --filter api db:check
 ```
 
-Before running these commands, copy `apps/api/.env.example` to `apps/api/.env`.
-The Compose service uses the example local database credentials and stores data
-in a named volume. Its port is published on localhost only.
-
-The initial migration initializes the PostgreSQL schema and starts the migration
-history. Application models will be added in sprint 02. The Prisma schema and
-SQL migrations live in `apps/api/prisma`; generated client files are local build
-artifacts.
-
-When changing the schema locally, run `pnpm --filter api db:migrate:dev --name <name>`
-and `pnpm --filter api db:generate`. Review the SQL migration before committing it.
-Use `pnpm --filter api db:migrate:deploy` to apply committed migrations to other
-environments and `pnpm --filter api db:migrate:status` to inspect their status.
-
-Stop the database with `docker compose down`. The named volume preserves its
-data across container restarts and recreation.
-
-### API and health check
-
-With PostgreSQL running and the migrations applied, start the API from the
-repository root:
+Start the API and web application in separate terminals:
 
 ```sh
 pnpm --filter api dev
 ```
 
-The API listens on port 3002 by default. Open `http://localhost:3002/docs` for
-Swagger UI or `http://localhost:3002/docs-json` for the OpenAPI document.
-`GET http://localhost:3002/health` executes a database query on every request.
-It returns HTTP 200 with `{"status":"ok","database":"up"}` when PostgreSQL is
-reachable and HTTP 503 with `{"status":"error","database":"down"}` otherwise.
-
-To verify recovery while the API is running, stop the database with
-`docker compose stop postgres`, request `/health`, restart it with
-`docker compose up -d --wait postgres`, and request `/health` again.
-
-For a compiled API, run `pnpm --filter api build` followed by
-`pnpm --filter api start`.
-
-### Build
-
-To build all apps and packages, run the following command:
-
-With [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation) installed (recommended):
-
 ```sh
-cd my-turborepo
-turbo build
+pnpm --filter web dev
 ```
 
-Without global `turbo`, use your package manager:
+| Address                         | Purpose                               |
+| ------------------------------- | ------------------------------------- |
+| http://localhost:3000           | Web system status page                |
+| http://localhost:3002/health    | API readiness and database connection |
+| http://localhost:3002/docs      | Swagger UI                            |
+| http://localhost:3002/docs-json | OpenAPI document                      |
+| localhost:5432                  | PostgreSQL                            |
+
+The status page fetches the health endpoint on the server for each request.
+Select **Check again** to refresh the live status. It distinguishes a healthy
+API, an unavailable database and an unavailable API response.
+
+## Sprint 01 acceptance and smoke tests
+
+With both applications and PostgreSQL running, verify the healthy state:
 
 ```sh
-cd my-turborepo
-npx turbo build
-pnpm exec turbo build
-pnpm exec turbo build
+pnpm test healthy
 ```
 
-You can build a specific package by using a [filter](https://turborepo.dev/docs/crafting-your-repository/running-tasks#using-filters):
-
-With [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation) installed:
+Stop PostgreSQL while leaving the API and web application running:
 
 ```sh
-turbo build --filter=docs
+docker compose stop postgres
+pnpm test degraded
 ```
 
-Without global `turbo`:
+`GET /health` returns HTTP 503 with `{"status":"error","database":"down"}`.
+The status page reports that the database is unavailable.
+
+Restart the database and verify recovery without restarting the applications:
 
 ```sh
-npx turbo build --filter=docs
-pnpm exec turbo build --filter=docs
-pnpm exec turbo build --filter=docs
+docker compose up -d --wait postgres
+pnpm test healthy
 ```
 
-### Develop
+`GET /health` returns HTTP 200 with `{"status":"ok","database":"up"}`.
+The status page reports that all systems are operational.
 
-To develop all apps and packages, run the following command:
-
-With [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation) installed (recommended):
+Stop the API while leaving web running to verify the remaining status:
 
 ```sh
-cd my-turborepo
-turbo dev
+pnpm test unavailable
 ```
 
-Without global `turbo`, use your package manager:
+These smoke tests use the default ports from the environment examples.
+For custom ports, pass the API and web base URLs after the expected status.
+They verify the HTTP status, response body, rendered web page and OpenAPI
+health documentation.
+
+## Build and verification
 
 ```sh
-cd my-turborepo
-npx turbo dev
-pnpm exec turbo dev
-pnpm exec turbo dev
+pnpm format:check
+pnpm lint
+pnpm check-types
+pnpm build
 ```
 
-You can develop a specific package by using a [filter](https://turborepo.dev/docs/crafting-your-repository/running-tasks#using-filters):
-
-With [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation) installed:
+Run the compiled API and web application in separate terminals:
 
 ```sh
-turbo dev --filter=web
+pnpm --filter api start
 ```
-
-Without global `turbo`:
 
 ```sh
-npx turbo dev --filter=web
-pnpm exec turbo dev --filter=web
-pnpm exec turbo dev --filter=web
+pnpm --filter web start
 ```
 
-### Remote Caching
+The GitHub Actions [CI workflow](.github/workflows/ci.yml) installs frozen
+dependencies, checks formatting, lint and types, builds the workspace, starts
+PostgreSQL, applies migrations and runs the health and recovery smoke tests.
+It runs on pushes to `develop`, pull requests to `develop` or `master`, and
+manual dispatches.
 
-> [!TIP]
-> Vercel Remote Cache is free for all plans. Get started today at [vercel.com](https://vercel.com/signup?utm_source=remote-cache-sdk&utm_campaign=free_remote_cache).
+## PostgreSQL and Prisma
 
-Turborepo can use a technique known as [Remote Caching](https://turborepo.dev/docs/core-concepts/remote-caching) to share cache artifacts across machines, enabling you to share build caches with your team and CI/CD pipelines.
+The Compose service uses the example local database credentials and stores data
+in a named volume. Its port is published on localhost only. Prisma schema and
+SQL migrations live in `apps/api/prisma`. The generated client is a local build
+artifact.
 
-By default, Turborepo will cache locally. To enable Remote Caching you will need an account with Vercel. If you don't have an account you can [create one](https://vercel.com/signup?utm_source=turborepo-examples), then enter the following commands:
-
-With [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation) installed (recommended):
+When changing the schema locally, run:
 
 ```sh
-cd my-turborepo
-turbo login
+pnpm --filter api db:migrate:dev --name <name>
+pnpm --filter api db:generate
 ```
 
-Without global `turbo`, use your package manager:
+Review the SQL migration before committing it. Use `pnpm --filter api db:migrate:deploy`
+to apply committed migrations to other environments and
+`pnpm --filter api db:migrate:status` to inspect their status. The initial
+migration establishes the migration history. Application models will be added
+in sprint 02.
 
-```sh
-cd my-turborepo
-npx turbo login
-pnpm exec turbo login
-pnpm exec turbo login
-```
+Stop the local servers with Ctrl+C and stop the database with
+`docker compose down`. The named volume preserves PostgreSQL data between runs.
 
-This will authenticate the Turborepo CLI with your [Vercel account](https://vercel.com/docs/concepts/personal-accounts/overview).
+## Workspace structure and tooling
 
-Next, you can link your Turborepo to your Remote Cache by running the following command from the root of your Turborepo:
+- `apps/api` — NestJS API with Fastify, PostgreSQL and Prisma.
+- `apps/web` — Next.js application and status page.
+- `apps/docs` — Next.js documentation application (port 3001 in development).
+- `packages/sdk` — browser analytics SDK workspace.
+- `packages/shared` — shared contracts and types workspace.
+- `packages/ui` — shared React components.
+- `packages/eslint-config` and `packages/typescript-config` — shared tooling.
 
-With [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation) installed:
+`pnpm dev` runs all development applications through Turborepo. `pnpm format`
+formats supported project files. Use `pnpm --filter api check-env` to validate
+the API environment separately.
 
-```sh
-turbo link
-```
-
-Without global `turbo`:
-
-```sh
-npx turbo link
-pnpm exec turbo link
-pnpm exec turbo link
-```
-
-## Useful Links
-
-Learn more about the power of Turborepo:
-
-- [Tasks](https://turborepo.dev/docs/crafting-your-repository/running-tasks)
-- [Caching](https://turborepo.dev/docs/crafting-your-repository/caching)
-- [Remote Caching](https://turborepo.dev/docs/core-concepts/remote-caching)
-- [Filtering](https://turborepo.dev/docs/crafting-your-repository/running-tasks#using-filters)
-- [Configuration Options](https://turborepo.dev/docs/reference/configuration)
-- [CLI Usage](https://turborepo.dev/docs/reference/command-line-reference)
+The pre-commit hook formats staged project files and runs lint and type checks.
+In VS Code, install the recommended ESLint and Prettier extensions for automatic
+formatting and fixes on save. Applications and libraries use TypeScript 7, while
+the shared ESLint configuration uses TypeScript 6 for the typescript-eslint
+JavaScript API.

@@ -4,10 +4,11 @@
   "scripts": {
     "build": "turbo run build",
     "dev": "turbo run dev",
-    "lint": "eslint eslint.config.mjs packages/eslint-config --max-warnings 0 && turbo run lint",
+    "lint": "eslint eslint.config.mjs packages/eslint-config scripts --max-warnings 0 && turbo run lint",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "check-types": "turbo run check-types",
+    "test": "node scripts/health-smoke.mjs",
     "prepare": "husky",
     "pre-commit": "lint-staged"
   },
