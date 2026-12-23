@@ -1,4 +1,5 @@
 import { Injectable } from "@nestjs/common";
+import type { RegistrationResult } from "@repo/shared";
 import { prisma } from "../db.ts";
 import { MemberRole } from "../generated/prisma/enums.ts";
 
@@ -9,7 +10,7 @@ interface CreateAccountInput {
 
 @Injectable()
 export class AccountsService {
-  async createAccount(input: CreateAccountInput) {
+  async createAccount(input: CreateAccountInput): Promise<RegistrationResult> {
     const email = input.email.trim().toLowerCase();
 
     return prisma.$transaction(async (tx) => {

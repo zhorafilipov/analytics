@@ -12,8 +12,8 @@ const geistMono = localFont({
 });
 
 export const metadata: Metadata = {
-  title: "System status | SaaS Analytics",
-  description: "Current Analytics API and PostgreSQL status",
+  title: { default: "SaaS Analytics", template: "%s | SaaS Analytics" },
+  description: "Manage your website analytics projects",
 };
 
 export default function RootLayout({

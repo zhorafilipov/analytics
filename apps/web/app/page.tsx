@@ -1,8 +1,11 @@
 import { getApiStatus } from "./health";
+import Link from "next/link";
+import type { Metadata } from "next";
 import { RefreshButton } from "./refresh-button";
 import styles from "./page.module.css";
 
 export const dynamic = "force-dynamic";
+export const metadata: Metadata = { title: "System status" };
 
 const statusDetails = {
   healthy: {
@@ -34,7 +37,11 @@ export default async function Home() {
     <main className={styles.page}>
       <header className={styles.header}>
         <p className={styles.brand}>SaaS Analytics</p>
-        <a href={new URL("/docs", apiUrl).href}>API documentation ↗</a>
+        <nav className={styles.navigation} aria-label="Main navigation">
+          <Link href="/projects">Projects</Link>
+          <Link href="/login">Sign in</Link>
+          <a href={new URL("/docs", apiUrl).href}>API documentation ↗</a>
+        </nav>
       </header>
 
       <section className={styles.content}>

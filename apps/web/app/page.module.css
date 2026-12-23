@@ -30,6 +30,13 @@
   letter-spacing: -0.035em;
 }
 
+.navigation {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 16px;
+}
+
 .header a,
 .endpoint {
   color: var(--muted);

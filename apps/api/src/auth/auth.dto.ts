@@ -1,4 +1,5 @@
 import { ApiProperty } from "@nestjs/swagger";
+import type { AuthCredentials } from "@repo/shared";
 import { Transform } from "class-transformer";
 import { IsEmail, IsString, Length, MaxLength } from "class-validator";
 
@@ -14,7 +15,7 @@ class EmailDto {
   email!: string;
 }
 
-export class RegisterDto extends EmailDto {
+export class RegisterDto extends EmailDto implements AuthCredentials {
   @ApiProperty({
     example: "a-long-demo-password",
     minLength: 15,
@@ -26,7 +27,7 @@ export class RegisterDto extends EmailDto {
   password!: string;
 }
 
-export class LoginDto extends EmailDto {
+export class LoginDto extends EmailDto implements AuthCredentials {
   @ApiProperty({
     example: "a-long-demo-password",
     minLength: 1,

@@ -1,9 +1,15 @@
 import { ApiProperty } from "@nestjs/swagger";
+import type {
+  CreateProjectInput,
+  OrganizationSummary,
+  ProjectDetails,
+  ProjectSummary,
+} from "@repo/shared";
 import { Transform } from "class-transformer";
 import { IsString, IsUUID, Length } from "class-validator";
 import { MemberRole } from "../generated/prisma/enums.ts";
 
-export class CreateProjectDto {
+export class CreateProjectDto implements CreateProjectInput {
   @ApiProperty({ format: "uuid" })
   @IsUUID()
   organizationId!: string;
@@ -15,7 +21,7 @@ export class CreateProjectDto {
   name!: string;
 }
 
-export class OrganizationSummaryDto {
+export class OrganizationSummaryDto implements OrganizationSummary {
   @ApiProperty({ format: "uuid" })
   id!: string;
 
@@ -26,7 +32,7 @@ export class OrganizationSummaryDto {
   role!: MemberRole;
 }
 
-export class ProjectSummaryDto {
+export class ProjectSummaryDto implements ProjectSummary {
   @ApiProperty({ format: "uuid" })
   id!: string;
 
@@ -43,7 +49,10 @@ export class ProjectSummaryDto {
   updatedAt!: string;
 }
 
-export class ProjectDetailsDto extends ProjectSummaryDto {
+export class ProjectDetailsDto
+  extends ProjectSummaryDto
+  implements ProjectDetails
+{
   @ApiProperty({
     description: "Public event ingestion key",
     pattern: "^pk_[A-Za-z0-9_-]{43}$",

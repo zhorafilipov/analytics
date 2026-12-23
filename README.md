@@ -55,13 +55,16 @@ pnpm --filter api dev
 pnpm --filter web dev
 ```
 
-| Address                         | Purpose                               |
-| ------------------------------- | ------------------------------------- |
-| http://localhost:3000           | Web system status page                |
-| http://localhost:3002/health    | API readiness and database connection |
-| http://localhost:3002/docs      | Swagger UI                            |
-| http://localhost:3002/docs-json | OpenAPI document                      |
-| localhost:5432                  | PostgreSQL                            |
+| Address                         | Purpose                                  |
+| ------------------------------- | ---------------------------------------- |
+| http://localhost:3000           | Web system status page                   |
+| http://localhost:3000/register  | Create an account and personal workspace |
+| http://localhost:3000/login     | Sign in to the workspace                 |
+| http://localhost:3000/projects  | Project list and settings                |
+| http://localhost:3002/health    | API readiness and database connection    |
+| http://localhost:3002/docs      | Swagger UI                               |
+| http://localhost:3002/docs-json | OpenAPI document                         |
+| localhost:5432                  | PostgreSQL                               |
 
 The status page fetches the health endpoint on the server for each request.
 Select **Check again** to refresh the live status. It distinguishes a healthy
@@ -248,13 +251,37 @@ The test checks two accounts, scoped project lists, cross-organization access,
 OWNER-only writes, key replacement, CSRF, session revocation and Swagger. Test
 accounts and their projects are removed afterwards.
 
+## Web workspace
+
+Run the API and Next.js app as described in Local development, then open
+`http://localhost:3000/register` to create an account. Successful registration
+signs the user in and opens the project workspace. Existing users can sign in
+at `/login`.
+
+The Projects page lists projects available to the authenticated user and the
+organizations in which they can create projects. Enter a project name, choose
+an owned organization and select **Create project**. The project settings page
+shows its public ingestion key and offers copying and, for organization owners,
+confirmed key rotation. Signing out revokes the API session and returns to the
+sign-in page. The workspace redirects expired or missing sessions to sign-in.
+
+The browser sends API requests with credentials and the required CSRF header.
+Session tokens remain in the API's HttpOnly cookie. API authorization and
+organization membership remain the source of truth for access. Use matching
+`NEXT_PUBLIC_API_URL`, `API_ORIGIN`, and `WEB_ORIGIN` settings for local or custom
+origins.
+
+To verify the interface, create two accounts, create a project with each account,
+check that their project lists are isolated, rotate a key in its settings and
+sign out. An unauthenticated visit to `/projects` returns to the sign-in page.
+
 Stop the local servers with Ctrl+C and stop the database with
 `docker compose down`. The named volume preserves PostgreSQL data between runs.
 
 ## Workspace structure and tooling
 
 - `apps/api` — NestJS API with Fastify, PostgreSQL and Prisma.
-- `apps/web` — Next.js application and status page.
+- `apps/web` — Next.js account and project workspace and system status page.
 - `apps/docs` — Next.js documentation application (port 3001 in development).
 - `packages/sdk` — browser analytics SDK workspace.
 - `packages/shared` — shared contracts and types workspace.

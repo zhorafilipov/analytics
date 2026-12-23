@@ -1,14 +1,12 @@
 import { Injectable, UnauthorizedException } from "@nestjs/common";
+import type { AuthUser } from "@repo/shared";
 import { createHash, randomBytes } from "node:crypto";
 import { prisma } from "../db.ts";
 
 export const SESSION_COOKIE_NAME = "analytics_session";
 export const SESSION_TTL_SECONDS = 7 * 24 * 60 * 60;
 
-export interface SessionUser {
-  id: string;
-  email: string;
-}
+export type SessionUser = AuthUser;
 
 function tokenHash(token: string | undefined) {
   if (!token || !/^[A-Za-z0-9_-]{43}$/.test(token)) return undefined;
