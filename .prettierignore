@@ -3,6 +3,10 @@ node_modules/
 .turbo/
 dist/
 apps/api/src/generated/
+apps/api/.agents/skills/
+apps/api/.claude/skills/
+apps/api/.windsurf/skills/
+apps/api/skills-lock.json
 build/
 out/
 coverage/
