@@ -13,6 +13,7 @@
     "test:accounts": "node --env-file-if-exists=.env --test tests/accounts.test.mjs",
     "test:auth": "node --env-file-if-exists=.env --test tests/auth.test.mjs",
     "test:projects": "node --env-file-if-exists=.env --test tests/projects.test.mjs",
+    "test:e2e": "node --env-file-if-exists=.env --test tests/sprint-02.e2e.test.mjs",
     "db:generate": "prisma generate",
     "db:migrate:dev": "prisma migrate dev",
     "db:migrate:deploy": "prisma migrate deploy",
@@ -26,6 +27,7 @@
     "@types/pg": "^8.23.1",
     "eslint": "10.9.1",
     "prisma": "7.10.1",
+    "supertest": "^7.3.2",
     "typescript": "7.0.2"
   },
   "dependencies": {

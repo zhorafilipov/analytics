@@ -275,6 +275,34 @@ To verify the interface, create two accounts, create a project with each account
 check that their project lists are isolated, rotate a key in its settings and
 sign out. An unauthenticated visit to `/projects` returns to the sign-in page.
 
+## Sprint 02 acceptance (Supertest)
+
+With PostgreSQL running, apply the migrations, build the API and run the
+end-to-end suite:
+
+```sh
+docker compose up -d --wait postgres
+pnpm --filter api db:migrate:deploy
+pnpm --filter api build
+pnpm --filter api test:e2e
+```
+
+Supertest starts the actual NestJS/Fastify HTTP server on an available loopback
+port and uses separate cookie jars for independent clients. The suite verifies:
+
+- Repeating registration with the same normalized email returns 409 and keeps
+  exactly one user and personal organization.
+- Logout clears the cookie, removes its session from PostgreSQL, and returns 401
+  when the previous cookie is replayed. Expired sessions are also rejected.
+- Two signed-in users can create and read their own projects. A direct request
+  for another user's project ID returns 404, and cross-organization creation
+  and key rotation are rejected. Logging out one user leaves the other signed in.
+
+The test uses synthetic accounts and removes only its test-created records.
+It closes the temporary HTTP server and Prisma connection at the end. Existing
+locally running API and web servers can stay running. The CI workflow runs the
+same suite after building the API and applying migrations.
+
 Stop the local servers with Ctrl+C and stop the database with
 `docker compose down`. The named volume preserves PostgreSQL data between runs.
 

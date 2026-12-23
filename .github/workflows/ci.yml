@@ -55,6 +55,9 @@ jobs:
       - name: Test project access and key rotation
         run: pnpm --filter api test:projects
 
+      - name: Test sprint 02 acceptance over HTTP
+        run: pnpm --filter api test:e2e
+
       - name: Test health and recovery
         shell: bash
         run: |
