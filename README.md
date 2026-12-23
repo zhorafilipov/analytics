@@ -348,6 +348,31 @@ pnpm --filter api build
 pnpm --filter api test:events-contract
 ```
 
+## Event storage (03.2)
+
+The PostgreSQL `Event` table uses `(projectId, eventId)` as its primary key
+and an index on `(projectId, occurredAt)`. Timestamps use `timestamptz`
+with millisecond precision, optional properties use JSONB, and project
+deletion cascades to its events.
+
+`EventRepository` is the internal NestJS storage interface. `insert` returns
+whether a new row was inserted, including on concurrent retries of the same
+event ID. `findByTimeRange` reads one project's events in chronological order
+for a half-open interval `[from, to)`. Callers must authorize the project and
+validate events before using the repository. The public HTTP endpoint still
+returns 501 while request validation and ingestion are implemented.
+
+Apply the migration and verify storage against PostgreSQL:
+
+```sh
+pnpm --filter api db:migrate:deploy
+pnpm --filter api build
+pnpm --filter api test:events-persistence
+```
+
+The test exercises concurrent insertion, project isolation, timestamp boundaries,
+optional properties, foreign keys and cascading deletion with synthetic records.
+
 ## Workspace structure and tooling
 
 - `apps/api` — NestJS API with Fastify, PostgreSQL and Prisma.

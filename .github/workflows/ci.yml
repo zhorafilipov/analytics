@@ -61,6 +61,9 @@ jobs:
       - name: Test event ingestion contract
         run: pnpm --filter api test:events-contract
 
+      - name: Test event persistence
+        run: pnpm --filter api test:events-persistence
+
       - name: Test health and recovery
         shell: bash
         run: |
