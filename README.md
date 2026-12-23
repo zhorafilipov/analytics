@@ -16,7 +16,7 @@ This Turborepo includes the following packages/apps:
 
 ### Apps and Packages
 
-- `api`: workspace for the NestJS API (implementation planned)
+- `api`: NestJS API using Fastify, PostgreSQL and Prisma
 - `docs`: a [Next.js](https://nextjs.org/) app
 - `web`: another [Next.js](https://nextjs.org/) app
 - `@repo/sdk`: workspace for the browser analytics SDK (implementation planned)
@@ -60,9 +60,8 @@ Copy `apps/web/.env.example` to `apps/web/.env.local` and
 application validates `NEXT_PUBLIC_API_URL` in its Next.js configuration and
 defaults to `http://localhost:3002`.
 
-The API configuration validates `API_PORT` and `DATABASE_URL`. Run
-`pnpm --filter api check-env` to validate its local environment. The NestJS
-bootstrap will import this configuration when the API is implemented.
+The API configuration validates `API_PORT` and `DATABASE_URL` during startup.
+Run `pnpm --filter api check-env` to validate its local environment.
 
 ### PostgreSQL and Prisma
 
@@ -91,6 +90,28 @@ environments and `pnpm --filter api db:migrate:status` to inspect their status.
 
 Stop the database with `docker compose down`. The named volume preserves its
 data across container restarts and recreation.
+
+### API and health check
+
+With PostgreSQL running and the migrations applied, start the API from the
+repository root:
+
+```sh
+pnpm --filter api dev
+```
+
+The API listens on port 3002 by default. Open `http://localhost:3002/docs` for
+Swagger UI or `http://localhost:3002/docs-json` for the OpenAPI document.
+`GET http://localhost:3002/health` executes a database query on every request.
+It returns HTTP 200 with `{"status":"ok","database":"up"}` when PostgreSQL is
+reachable and HTTP 503 with `{"status":"error","database":"down"}` otherwise.
+
+To verify recovery while the API is running, stop the database with
+`docker compose stop postgres`, request `/health`, restart it with
+`docker compose up -d --wait postgres`, and request `/health` again.
+
+For a compiled API, run `pnpm --filter api build` followed by
+`pnpm --filter api start`.
 
 ### Build
 

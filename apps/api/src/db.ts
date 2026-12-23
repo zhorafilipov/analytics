@@ -3,5 +3,8 @@ import { config } from "./config.ts";
 import { PrismaClient } from "./generated/prisma/client.ts";
 
 export const prisma = new PrismaClient({
-  adapter: new PrismaPg({ connectionString: config.databaseUrl }),
+  adapter: new PrismaPg({
+    connectionString: config.databaseUrl,
+    connectionTimeoutMillis: 3000,
+  }),
 });
