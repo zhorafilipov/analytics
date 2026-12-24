@@ -547,11 +547,36 @@ Set `trackInitialPage: false` on the first `init` for the project to send
 every page view manually. This also lets a host page set its collection
 preference before sending any events when it needs to obtain consent first.
 
+## Demo site (04.4)
+
+Dayframe is a sample planner with home, pricing and signup pages. Copy
+`apps/demo/.env.example` to `apps/demo/.env.local` and set
+`NEXT_PUBLIC_DEMO_PROJECT_KEY` to a public key from a test project in the
+dashboard. Keep the default `NEXT_PUBLIC_API_URL` for the local API.
+
+With PostgreSQL and the API running, start the demo from the repository root:
+
+```sh
+pnpm --filter demo dev
+```
+
+Open `http://localhost:3003` in a fresh browser profile. Follow **View pricing**,
+choose a plan, then enter a synthetic workspace name and submit the demo form.
+The visit records three `page_view` events for `/`, `/pricing`, and `/signup`
+with the same visitor ID. The pricing link records `pricing_click` with its
+placement. Submitting the demo form records `signup` with the selected plan.
+The workspace name stays in the form. Navigation and the local form also work
+when the API is off or the demo key is empty.
+
+For a production build, configure the public values in `apps/demo/.env.local`
+before `pnpm build`, then run `pnpm --filter demo start`.
+
 ## Workspace structure and tooling
 
 - `apps/api` — NestJS API with Fastify, PostgreSQL and Prisma.
 - `apps/web` — Next.js account and project workspace and system status page.
 - `apps/docs` — Next.js documentation application (port 3001 in development).
+- `apps/demo` — Next.js SDK demo site (port 3003).
 - `packages/sdk` — browser analytics SDK workspace.
 - `packages/shared` — shared contracts and types workspace.
 - `packages/ui` — shared React components.
