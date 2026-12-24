@@ -494,10 +494,36 @@ or `false` on failed delivery. Each request sends a random event ID, the current
 page path, UTC timestamp and browser identifiers using `fetch` with credentials
 omitted. Pass only synthetic or non-sensitive analytics properties.
 
-At this stage identifiers are held in memory and reused during the active
-configuration. The initial page event is sent explicitly with `page()`.
-Browser persistence, session inactivity, opt-out and automatic page tracking
-are implemented in tasks 04.2 and 04.3.
+The initial page event is sent explicitly with `page()`. Automatic page
+tracking follows in 04.3.
+
+## Browser identity and collection controls (04.2)
+
+The SDK stores a random visitor ID, session ID and last event activity in
+`localStorage` on the website's origin. The storage scope includes the API
+URL and public project key, so another project or a replacement key gets its
+own identifiers. Reloading the page preserves the IDs. The first event at or
+after 30 minutes without event activity receives a new session ID and keeps
+the visitor ID. If storage is blocked, the SDK keeps the data in memory for
+the lifetime of the loaded script.
+
+After `init`, the host page can change collection preferences for the current
+project and clear its identifiers:
+
+```ts
+import { resetIdentifiers, setTrackingEnabled } from "@repo/sdk";
+
+setTrackingEnabled(false);
+resetIdentifiers();
+// After the visitor enables analytics again:
+setTrackingEnabled(true);
+```
+
+The opt-out persists in `localStorage` when available. While disabled,
+`track()` and `page()` return `false` without sending requests or creating
+identifiers. Reset clears both IDs and leaves the collection preference in
+place. The next enabled event creates fresh IDs. These controls affect future
+events and local browser state. Previously stored events remain in PostgreSQL.
 
 ## Workspace structure and tooling
 

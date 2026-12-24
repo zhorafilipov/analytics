@@ -1,4 +1,6 @@
 import type { EventInput, EventReceipt } from "@repo/shared";
+import { getProjectState, randomId } from "./project-state.js";
+import type { ProjectState } from "./project-state.js";
 
 export interface SdkOptions {
   apiUrl: string;
@@ -10,21 +12,10 @@ export type EventProperties = NonNullable<EventInput["properties"]>;
 interface SdkState {
   endpoint: string;
   projectKey: string;
-  visitorId: string;
-  sessionId: string;
+  project: ProjectState;
 }
 
 let state: SdkState | undefined;
-
-function randomId(): string {
-  const bytes = window.crypto.getRandomValues(new Uint8Array(16));
-  bytes[6] = (bytes[6]! & 0x0f) | 0x40;
-  bytes[8] = (bytes[8]! & 0x3f) | 0x80;
-  const hex = Array.from(bytes, (byte) =>
-    byte.toString(16).padStart(2, "0"),
-  ).join("");
-  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
-}
 
 /** Configure the SDK. No event is sent during initialization. */
 export function init(options: SdkOptions): boolean {
@@ -46,14 +37,10 @@ export function init(options: SdkOptions): boolean {
     }
     url.pathname = `${url.pathname.replace(/\/+$/, "")}/events`;
     const endpoint = url.href;
-    if (state?.endpoint === endpoint && state.projectKey === options.projectKey)
-      return true;
-
     state = {
       endpoint,
       projectKey: options.projectKey,
-      visitorId: randomId(),
-      sessionId: randomId(),
+      project: getProjectState(endpoint, options.projectKey),
     };
     return true;
   } catch {
@@ -62,21 +49,34 @@ export function init(options: SdkOptions): boolean {
   }
 }
 
+/** Change the current project's collection preference. */
+export function setTrackingEnabled(enabled: boolean): void {
+  if (typeof window !== "undefined") state?.project.setTrackingEnabled(enabled);
+}
+
+/** Clear the current project's visitor and session identifiers. */
+export function resetIdentifiers(): void {
+  if (typeof window !== "undefined") state?.project.resetIdentifiers();
+}
+
 /** Send an event. Returns false if the API does not acknowledge delivery. */
 export async function track(
   name: string,
   properties?: EventProperties,
 ): Promise<boolean> {
   if (!state || typeof window === "undefined") return false;
-  const { endpoint, projectKey, visitorId, sessionId } = state;
+  const { endpoint, projectKey, project } = state;
   try {
+    if (!project.isTrackingEnabled()) return false;
+    const now = Date.now();
+    const { visitorId, sessionId } = project.recordActivity(now);
     const event: EventInput = {
       eventId: randomId(),
       name,
       visitorId,
       sessionId,
       path: window.location.pathname,
-      occurredAt: new Date().toISOString(),
+      occurredAt: new Date(now).toISOString(),
       ...(properties === undefined ? {} : { properties }),
     };
     const response = await window.fetch(endpoint, {
