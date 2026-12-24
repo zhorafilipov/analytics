@@ -463,6 +463,42 @@ browser SDK client. It verifies:
 The suite checks the stored records in PostgreSQL and removes its synthetic
 account, projects and events when finished. CI runs the same acceptance tests.
 
+## Browser SDK (04.1)
+
+Build the TypeScript SDK and its Rollup bundles:
+
+```sh
+pnpm --filter @repo/sdk build
+```
+
+The ESM entry point of `@repo/sdk` resolves to `packages/sdk/dist/sdk.js`, with
+TypeScript declarations in `dist/index.d.ts`. The `dist/sdk.iife.js` bundle can
+also be loaded directly in a browser using a script tag and exposes the same
+functions through the global `SaasAnalytics` object.
+
+```ts
+import { init, page, track } from "@repo/sdk";
+
+init({
+  apiUrl: "http://localhost:3002",
+  projectKey: "<current project key>",
+});
+
+await page();
+await track("signup", { source: "pricing", completed: true });
+```
+
+`init` returns whether the configuration is usable in the browser. `track`
+and `page` return promises that resolve to `true` after a matching event receipt
+or `false` on failed delivery. Each request sends a random event ID, the current
+page path, UTC timestamp and browser identifiers using `fetch` with credentials
+omitted. Pass only synthetic or non-sensitive analytics properties.
+
+At this stage identifiers are held in memory and reused during the active
+configuration. The initial page event is sent explicitly with `page()`.
+Browser persistence, session inactivity, opt-out and automatic page tracking
+are implemented in tasks 04.2 and 04.3.
+
 ## Workspace structure and tooling
 
 - `apps/api` — NestJS API with Fastify, PostgreSQL and Prisma.
