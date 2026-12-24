@@ -5,6 +5,8 @@ import type { ProjectState } from "./project-state.js";
 export interface SdkOptions {
   apiUrl: string;
   projectKey: string;
+  /** Set to false on the first initialization to send the initial page manually. */
+  trackInitialPage?: boolean;
 }
 
 export type EventProperties = NonNullable<EventInput["properties"]>;
@@ -16,8 +18,9 @@ interface SdkState {
 }
 
 let state: SdkState | undefined;
+const initializedProjects = new WeakSet<ProjectState>();
 
-/** Configure the SDK. No event is sent during initialization. */
+/** Configure the SDK and send the initial page view once per project and document. */
 export function init(options: SdkOptions): boolean {
   try {
     const url = new URL(options.apiUrl);
@@ -37,11 +40,12 @@ export function init(options: SdkOptions): boolean {
     }
     url.pathname = `${url.pathname.replace(/\/+$/, "")}/events`;
     const endpoint = url.href;
-    state = {
-      endpoint,
-      projectKey: options.projectKey,
-      project: getProjectState(endpoint, options.projectKey),
-    };
+    const project = getProjectState(endpoint, options.projectKey);
+    state = { endpoint, projectKey: options.projectKey, project };
+    if (!initializedProjects.has(project)) {
+      initializedProjects.add(project);
+      if (options.trackInitialPage !== false) void page();
+    }
     return true;
   } catch {
     state = undefined;
@@ -59,15 +63,22 @@ export function resetIdentifiers(): void {
   if (typeof window !== "undefined") state?.project.resetIdentifiers();
 }
 
-/** Send an event. Returns false if the API does not acknowledge delivery. */
-export async function track(
+async function sendEvent(
   name: string,
   properties?: EventProperties,
+  route?: string,
 ): Promise<boolean> {
   if (!state || typeof window === "undefined") return false;
   const { endpoint, projectKey, project } = state;
   try {
     if (!project.isTrackingEnabled()) return false;
+    const [path] = (route ?? window.location.pathname).split(/[?#]/u, 1);
+    if (
+      !path?.startsWith("/") ||
+      (route !== undefined && (path.startsWith("//") || path.includes("\\")))
+    ) {
+      return false;
+    }
     const now = Date.now();
     const { visitorId, sessionId } = project.recordActivity(now);
     const event: EventInput = {
@@ -75,7 +86,7 @@ export async function track(
       name,
       visitorId,
       sessionId,
-      path: window.location.pathname,
+      path,
       occurredAt: new Date(now).toISOString(),
       ...(properties === undefined ? {} : { properties }),
     };
@@ -100,7 +111,26 @@ export async function track(
   }
 }
 
-/** Send a page_view for the current browser path. */
-export function page(properties?: EventProperties): Promise<boolean> {
-  return track("page_view", properties);
+/** Send an event for the current browser path. */
+export function track(
+  name: string,
+  properties?: EventProperties,
+): Promise<boolean> {
+  return sendEvent(name, properties);
+}
+
+/** Send a page_view for the current browser path or an explicit SPA route. */
+export function page(properties?: EventProperties): Promise<boolean>;
+export function page(
+  path: string,
+  properties?: EventProperties,
+): Promise<boolean>;
+export function page(
+  pathOrProperties?: string | EventProperties,
+  properties?: EventProperties,
+): Promise<boolean> {
+  if (typeof pathOrProperties === "string") {
+    return sendEvent("page_view", properties, pathOrProperties);
+  }
+  return sendEvent("page_view", pathOrProperties);
 }

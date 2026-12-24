@@ -477,14 +477,13 @@ also be loaded directly in a browser using a script tag and exposes the same
 functions through the global `SaasAnalytics` object.
 
 ```ts
-import { init, page, track } from "@repo/sdk";
+import { init, track } from "@repo/sdk";
 
 init({
   apiUrl: "http://localhost:3002",
   projectKey: "<current project key>",
 });
 
-await page();
 await track("signup", { source: "pricing", completed: true });
 ```
 
@@ -493,9 +492,6 @@ and `page` return promises that resolve to `true` after a matching event receipt
 or `false` on failed delivery. Each request sends a random event ID, the current
 page path, UTC timestamp and browser identifiers using `fetch` with credentials
 omitted. Pass only synthetic or non-sensitive analytics properties.
-
-The initial page event is sent explicitly with `page()`. Automatic page
-tracking follows in 04.3.
 
 ## Browser identity and collection controls (04.2)
 
@@ -524,6 +520,32 @@ The opt-out persists in `localStorage` when available. While disabled,
 identifiers. Reset clears both IDs and leaves the collection preference in
 place. The next enabled event creates fresh IDs. These controls affect future
 events and local browser state. Previously stored events remain in PostgreSQL.
+
+## Automatic page views and SPA navigation (04.3)
+
+The first successful `init` for each project in the current document starts
+one `page_view` for the current browser path. Repeating `init` for the same
+project leaves that page view count unchanged. A full navigation starts a new
+document. A stored opt-out skips the initial event.
+
+In an SPA, call `page()` after a client-side navigation or pass the route
+pathname explicitly from the router. Exclude the initial render from this
+navigation hook when using automatic tracking.
+
+```ts
+import { page } from "@repo/sdk";
+
+// After navigation, records /pricing as the event path.
+void page("/pricing?source=nav#details");
+```
+
+An explicit route must start with `/` and represent a site path. Query strings
+and fragments are removed before serialization. `page(properties)` still
+uses the current browser path and includes the supplied properties.
+
+Set `trackInitialPage: false` on the first `init` for the project to send
+every page view manually. This also lets a host page set its collection
+preference before sending any events when it needs to obtain consent first.
 
 ## Workspace structure and tooling
 
