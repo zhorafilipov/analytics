@@ -12,4 +12,6 @@ export const EVENT_LIMITS = {
   bodyBytes: 32 * 1024,
   maxAgeMs: 7 * 24 * 60 * 60 * 1000,
   maxFutureMs: 5 * 60 * 1000,
+  requestsPerWindow: 120,
+  rateWindowMs: 60 * 1000,
 } as const;

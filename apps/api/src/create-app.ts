@@ -28,11 +28,26 @@ export async function createApp() {
   );
 
   await app.register(cookie);
-  app.enableCors({
-    origin: [config.apiOrigin, config.webOrigin],
-    credentials: true,
-    methods: ["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-    allowedHeaders: ["Content-Type", CSRF_HEADER_NAME],
+  app.enableCors((request, callback) => {
+    const isIngestion =
+      request.url.split("?", 1)[0] === "/events" &&
+      ["POST", "OPTIONS"].includes(request.method);
+    if (isIngestion) {
+      callback(null, {
+        origin: "*",
+        credentials: false,
+        methods: ["POST", "OPTIONS"],
+        allowedHeaders: ["Content-Type", EVENT_KEY_HEADER],
+        exposedHeaders: ["Retry-After"],
+      });
+      return;
+    }
+    callback(null, {
+      origin: [config.apiOrigin, config.webOrigin],
+      credentials: true,
+      methods: ["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+      allowedHeaders: ["Content-Type", CSRF_HEADER_NAME],
+    });
   });
   app.useGlobalPipes(
     new ValidationPipe({

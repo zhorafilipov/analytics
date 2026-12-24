@@ -236,8 +236,8 @@ checks use the authenticated user's ID and database membership.
 The API generates unique keys with a `pk_` prefix followed by 32 cryptographically
 random bytes encoded as Base64URL. Project creation and key rotation return the
 current key. Rotation replaces the previous key in PostgreSQL immediately. The
-key authorizes event ingestion only, with the ingestion endpoint planned for
-sprint 03. Project reads and mutations require an authenticated user session.
+key authorizes event ingestion only through `POST /events`. Project reads and
+mutations require an authenticated user session.
 
 With PostgreSQL running and migrations applied, verify project isolation and key
 rotation using synthetic accounts:
@@ -333,11 +333,10 @@ contains up to 20 keys of 1–64 characters with scalar values (strings up to
 Exclude personal and sensitive data from event properties. Reuse the same
 event ID when retrying delivery to the same project.
 
-The documented receipt is `{ "eventId": "...", "status": "stored" }` (201)
+The receipt is `{ "eventId": "...", "status": "stored" }` (201)
 after insertion, or status `duplicate` (200) for an existing event. Swagger
 also describes validation, authorization, payload, media type, rate limit
-and storage errors. At this stage valid requests receive 501. Persistence,
-request validation and SDK CORS support are covered in tasks 03.2–03.4.
+and storage errors.
 
 Open `http://localhost:3002/docs` and expand `POST /events` under `events`
 to inspect the schema, examples and responses. Verify the generated contract
@@ -359,8 +358,8 @@ deletion cascades to its events.
 whether a new row was inserted, including on concurrent retries of the same
 event ID. `findByTimeRange` reads one project's events in chronological order
 for a half-open interval `[from, to)`. Callers must authorize the project and
-validate events before using the repository. The public HTTP endpoint returns
-501 for valid requests until ingestion is connected in 03.4.
+validate events before using the repository. The public HTTP endpoint uses it
+to store validated events and acknowledge duplicates.
 
 Apply the migration and verify storage against PostgreSQL:
 
@@ -386,13 +385,55 @@ Common sensitive property names and email-like text are rejected. Senders must
 exclude all personal and sensitive information from their events.
 
 To try validation in Swagger, authorize with a current project key and replace
-the example `occurredAt` with the current UTC time. A valid request returns 501
-until the HTTP handler is connected to event storage in 03.4.
+the example `occurredAt` with the current UTC time. A valid new event returns
+201 and a repeated event ID returns 200.
 
 The `pnpm --filter api test:events-contract` suite now exercises key lookup and
 rotation, raw payload size boundaries, media types, required and unknown fields,
-property limits, timestamp bounds and access to protected routes. It creates
-synthetic projects and verifies that the HTTP handler has not inserted events.
+property limits, timestamp bounds and access to protected routes.
+
+## Browser event ingestion (03.4)
+
+The event route permits cross-origin POST requests from browser SDKs using
+`Content-Type` and `X-Project-Key`. The response allows any origin with
+credentials disabled. Account and project management retain their configured
+origin allowlist and CSRF protection.
+
+Each project has a budget of 120 requests per 60-second window in a single API
+process. Requests with a resolved project key that reach the ingestion handler
+consume the budget, including duplicates and invalid event data. Rotation
+preserves the project's budget. The limiter resets on API restart and responds
+with 429 and a `Retry-After` header when the budget is exhausted. Browser
+clients can read this header through CORS. The limit is process-local.
+
+With the API running, use Swagger or send a synthetic event from a browser:
+
+```js
+const event = {
+  eventId: crypto.randomUUID(),
+  name: "page_view",
+  visitorId: crypto.randomUUID(),
+  sessionId: crypto.randomUUID(),
+  path: "/pricing",
+  occurredAt: new Date().toISOString(),
+};
+const send = () =>
+  fetch("http://localhost:3002/events", {
+    method: "POST",
+    credentials: "omit",
+    headers: {
+      "Content-Type": "application/json",
+      "X-Project-Key": "<current project key>",
+    },
+    body: JSON.stringify(event),
+  });
+```
+
+Call `send()` twice with the same event. The first call returns 201 with
+`status: "stored"` after PostgreSQL commits the insert, and the second returns
+200 with `status: "duplicate"`. Concurrent retries still create a single row.
+Storage failures return 503 without a success receipt. The event contract test
+covers these behaviors, preflight, project isolation and the request limit.
 
 ## Workspace structure and tooling
 
