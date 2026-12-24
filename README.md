@@ -435,6 +435,34 @@ Call `send()` twice with the same event. The first call returns 201 with
 Storage failures return 503 without a success receipt. The event contract test
 covers these behaviors, preflight, project isolation and the request limit.
 
+## Sprint 03 acceptance (Supertest)
+
+Run the end-to-end ingestion test with PostgreSQL running:
+
+```sh
+docker compose up -d --wait postgres
+pnpm --filter api db:migrate:deploy
+pnpm --filter api build
+pnpm --filter api test:events-e2e
+```
+
+The suite starts a temporary HTTP server on an available loopback port and
+registers a synthetic account. It signs in, creates two projects using the
+management API and sends `page_view` and `signup` events as an independent
+browser SDK client. It verifies:
+
+- Concurrent requests with the same event ID return 201 and 200 and persist
+  exactly one record, with the original event fields intact.
+- Missing or invalid keys return 401, a payload exceeding 32 KiB returns 413,
+  and rejected requests create no records.
+- The public key cannot read account or project data. Replacing the key through
+  the authenticated owner API revokes the old key and enables the new one.
+- Requests beyond the project limit return 429 with `Retry-After`, and the other
+  project can still accept events. The same event ID is independent per project.
+
+The suite checks the stored records in PostgreSQL and removes its synthetic
+account, projects and events when finished. CI runs the same acceptance tests.
+
 ## Workspace structure and tooling
 
 - `apps/api` — NestJS API with Fastify, PostgreSQL and Prisma.

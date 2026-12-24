@@ -16,6 +16,7 @@
     "test:e2e": "node --env-file-if-exists=.env --test tests/sprint-02.e2e.test.mjs",
     "test:events-contract": "node --env-file-if-exists=.env --test tests/events-contract.test.mjs",
     "test:events-persistence": "node --env-file-if-exists=.env --test tests/events-persistence.test.mjs",
+    "test:events-e2e": "node --env-file-if-exists=.env --test tests/sprint-03.e2e.test.mjs",
     "db:generate": "prisma generate",
     "db:migrate:dev": "prisma migrate dev",
     "db:migrate:deploy": "prisma migrate deploy",

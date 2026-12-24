@@ -64,6 +64,9 @@ jobs:
       - name: Test event persistence
         run: pnpm --filter api test:events-persistence
 
+      - name: Test sprint 03 acceptance over HTTP
+        run: pnpm --filter api test:events-e2e
+
       - name: Test health and recovery
         shell: bash
         run: |
