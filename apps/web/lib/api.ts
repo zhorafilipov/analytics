@@ -8,7 +8,8 @@ import type {
   RegistrationResult,
 } from "@repo/shared";
 
-const apiUrl = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3002";
+export const apiUrl =
+  process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3002";
 
 export class ApiError extends Error {
   constructor(

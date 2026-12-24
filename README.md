@@ -571,6 +571,27 @@ when the API is off or the demo key is empty.
 For a production build, configure the public values in `apps/demo/.env.local`
 before `pnpm build`, then run `pnpm --filter demo start`.
 
+## Connect a project (04.5)
+
+In the dashboard, open **Projects**, select a project and copy the snippet
+under **Connect the browser SDK**. Build the SDK, serve its ESM bundle at the
+path shown in the example, and paste the snippet into your website. It uses
+the dashboard's configured API URL and the current public project key. After
+rotating a key, copy the updated snippet into the website.
+
+Run the SDK's Vitest suite locally with:
+
+```sh
+pnpm --filter @repo/sdk test
+```
+
+The suite covers repeated initialization, SPA paths, identifier isolation, the
+30-minute session boundary, opt-out, storage failures and delivery errors. CI
+runs the same suite. For browser acceptance, follow the three-page demo flow
+above in a fresh profile and confirm the three `page_view` rows share a
+`visitorId`. Repeat with the API unreachable and confirm the demo form and
+navigation work.
+
 ## Workspace structure and tooling
 
 - `apps/api` — NestJS API with Fastify, PostgreSQL and Prisma.

@@ -12,6 +12,7 @@
   },
   "scripts": {
     "build": "tsc && rollup --config",
+    "test": "vitest run",
     "lint": "eslint . --max-warnings 0",
     "check-types": "tsc --noEmit"
   },
@@ -20,7 +21,8 @@
     "@repo/typescript-config": "workspace:*",
     "eslint": "10.9.1",
     "rollup": "^5.2.1",
-    "typescript": "7.0.2"
+    "typescript": "7.0.2",
+    "vitest": "^5.1.2"
   },
   "dependencies": {
     "@repo/shared": "workspace:*"

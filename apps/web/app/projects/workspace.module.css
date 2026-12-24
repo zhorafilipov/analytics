@@ -393,6 +393,24 @@
   color: #7f2628;
 }
 
+.sdkCard {
+  grid-column: 1 / -1;
+}
+
+.sdkSnippet {
+  width: 100%;
+  margin: 0;
+  padding: 16px;
+  overflow: auto;
+  background: #f3f6fa;
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  font:
+    13px/1.6 var(--font-geist-mono),
+    monospace;
+}
+
 .buttonRow {
   display: flex;
   flex-wrap: wrap;

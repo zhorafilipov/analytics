@@ -6,6 +6,7 @@ import { api, errorMessage, isUnauthorized } from "../../../lib/api";
 import { useSessionExpired } from "../workspace-shell";
 import { useWorkspaceData } from "../use-workspace-data";
 import styles from "../workspace.module.css";
+import { SdkSetup } from "./sdk-setup";
 
 const dateFormat = new Intl.DateTimeFormat("en", {
   dateStyle: "medium",
@@ -214,6 +215,7 @@ export function ProjectSettings({ projectId }: { projectId: string }) {
             )}
           </div>
         </section>
+        <SdkSetup key={project.publicKey} publicKey={project.publicKey} />
       </div>
     </>
   );

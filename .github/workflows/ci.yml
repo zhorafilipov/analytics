@@ -41,6 +41,9 @@ jobs:
       - name: Build
         run: pnpm build
 
+      - name: Test browser SDK
+        run: pnpm --filter @repo/sdk test
+
       - name: Start PostgreSQL and apply migrations
         run: |
           docker compose up -d --wait postgres
